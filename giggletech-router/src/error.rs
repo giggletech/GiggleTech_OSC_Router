@@ -21,8 +21,11 @@
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
+    /// Packet exceeds structural limits or is malformed.
+    #[error("OSC packet exceeds structural limits or is malformed")]
+    InvalidPacket,
     /// IO error
-    #[error("IO error")]
+    #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
     /// OSC decode error
     #[error("Decode OSC packet failed")]

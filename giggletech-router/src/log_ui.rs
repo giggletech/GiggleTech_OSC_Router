@@ -1,4 +1,4 @@
-//! In-memory status lines for the output window (live console, not a log file).
+//! Live status console. Explicit errors are also persisted by error_log.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -151,6 +151,17 @@ pub fn notify_pat_bar(parameter: &str, graph: &str) {
 /// Append a line to the live status console (and optional stdout mirror).
 pub fn status(message: &str) {
   push_line(message);
+}
+
+/// Persist handled failures before notifying the UI; independent of debug-stream state.
+pub fn error(message: &str) {
+  static WRITE_FAILED: AtomicBool = AtomicBool::new(false);
+  if let Err(e) = crate::error_log::write_error(message) {
+    if !WRITE_FAILED.swap(true, Ordering::Relaxed) {
+      push_line(&format!("Cannot write error log: {}", e));
+    }
+  }
+  push_line(&format!("ERROR: {}", message));
 }
 
 pub fn buffer_epoch() -> usize {

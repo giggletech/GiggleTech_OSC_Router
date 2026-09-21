@@ -99,6 +99,7 @@ pub fn lookup_giggletech_webpage(device_index: usize) -> MdnsLookupResult {
   let mdns = match ServiceDaemon::new() {
     Ok(daemon) => daemon,
     Err(e) => {
+      crate::log_ui::error(&format!("mDNS unavailable: {}", e));
       return MdnsLookupResult {
         device_index,
         found: false,
@@ -113,6 +114,7 @@ pub fn lookup_giggletech_webpage(device_index: usize) -> MdnsLookupResult {
   let browse_rx = match mdns.browse(HTTP_SERVICE) {
     Ok(rx) => rx,
     Err(e) => {
+      crate::log_ui::error(&format!("mDNS browse failed: {}", e));
       let _ = mdns.shutdown();
       return MdnsLookupResult {
         device_index,

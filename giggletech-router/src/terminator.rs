@@ -1,66 +1,33 @@
-/*
-    terminator.rs - Control Start/Stop Worker for Device Shutdown
-
-    This module is responsible for managing a worker that sends stop signals (`0`) to devices in regular intervals 
-    when certain conditions are met (such as proximity signals stopping). It can start or stop the worker as needed.
-
-    **Key Features:**
-
-    1. **Start Worker (`start`)**:
-       - Spawns a worker task that continuously sends a stop signal (`0`) to a device every second.
-       - Ensures the worker is not started if it’s already running by checking the `AtomicBool`.
-
-    2. **Stop Worker (`stop`)**:
-       - Stops the worker by setting the `AtomicBool` to `false`, halting the periodic stop signal transmission.
-
-    3. **Worker Task**:
-       - The worker function runs in a loop, sending stop signals to the device while the worker is active.
-       - It sleeps for 1 second between each stop signal, ensuring the device continues to receive stop commands 
-         until the worker is stopped.
-
-    **Usage**:
-    - This module is used to continuously send stop signals to devices when needed, for instance, when a device 
-      should halt due to inactivity or the end of a proximity event.
-    - The worker can be started or stopped based on the system state, using the `start` and `stop` functions.
-
-*/
-
-
-
-use async_osc::{Result};
-use async_std::{task::{self},sync::Arc,};
-use std::{ time::{Duration, }};
-use std::sync::atomic::{AtomicBool, Ordering};
+//! Owned stop workers; cancel and await before starting new motor work.
+use async_osc::Result;
+use async_std::{sync::{Arc, Mutex}, task};
+use once_cell::sync::Lazy;
+use std::{collections::HashMap, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 use crate::giggletech_osc;
 
+static WORKERS: Lazy<Mutex<HashMap<usize, task::JoinHandle<()>>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
- pub(crate) async fn start(running: Arc<AtomicBool>, device_ip: &Arc<String>) -> Result<()> {
-    if running.load(Ordering::SeqCst) {
-        //return Err("Worker is already running".into());
-    }
-    let worker_running = running.clone();
-    let worker_device_ip = device_ip.clone();
-    task::spawn(async move {
-        worker(worker_running, worker_device_ip).await.unwrap();
-    });
+pub(crate) async fn start(running: Arc<AtomicBool>, device_ip: &Arc<String>) -> Result<()> {
+    stop(running.clone()).await?;
+    let key = Arc::as_ptr(&running) as usize;
+    let ip = device_ip.clone();
+    let mut workers = WORKERS.lock().await;
     running.store(true, Ordering::SeqCst);
+    workers.insert(key, task::spawn(async move {
+        while running.load(Ordering::SeqCst) {
+            if let Err(e) = giggletech_osc::send_data(&ip, 0).await {
+                crate::log_ui::error(&format!("Stop worker failed for {}: {}", ip, e));
+                break;
+            }
+            task::sleep(Duration::from_secs(1)).await;
+        }
+    }));
     Ok(())
 }
-
-async fn worker(running: Arc<AtomicBool>, device_ip: Arc<String>) -> Result<()> {
-    while running.load(Ordering::Relaxed) {
-        //println!("Worker is running");
-        giggletech_osc::send_data(&device_ip, 0i32).await?;
-        task::sleep(Duration::from_secs(1)).await;
-    }
-    //println!("Worker stopped");
-    Ok(())
-}
-
 pub(crate) async fn stop(running: Arc<AtomicBool>) -> Result<()> {
-    if !running.load(Ordering::SeqCst) {
-        //return Err("Worker is not running".into());
-    }
     running.store(false, Ordering::SeqCst);
+    let key = Arc::as_ptr(&running) as usize;
+    let mut workers = WORKERS.lock().await;
+    if let Some(worker) = workers.remove(&key) { worker.cancel().await; }
     Ok(())
 }

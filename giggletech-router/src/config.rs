@@ -1,56 +1,4 @@
-/*
-    config.rs - Configuration Module for Giggletech VRChat OSC System
-
-    This module is responsible for loading, parsing, and managing the configuration settings 
-    for the VRChat OSC-based system. It reads configuration from a `config.yml` file, processes 
-    both global and device-specific settings, and manages important parameters like OSC ports, 
-    speed, proximity, and velocity control. It also supports dynamic port retrieval via OSCQuery.
-
-    **Key Features:**
-    
-    1. **Loading Configuration (`load_config`)**:
-       - Reads the `config.yml` file and parses it into a structure using YAML.
-       - Extracts global and device-specific settings.
-       - Displays a banner with device information and listens for OSC messages on a defined port.
-
-    2. **Global Configuration (`GlobalConfig`)**:
-       - The global settings include defaults for min/max speeds, proximity parameters, and OSC ports.
-       - The function `parse_global_config` handles both static OSC ports and dynamic ports through OSCQuery.
-       - Key parameters include:
-         - `port_rx`: The OSC port (either a fixed value or dynamically assigned via OSCQuery).
-         - `default_min_speed` & `default_max_speed`: Speed limits used for device control.
-         - `timeout`, `velocity control`, and `proximity settings`.
-
-    3. **Device-Specific Configuration (`DeviceConfig`)**:
-       - Each device can have custom parameters, but if not specified, they inherit from global settings.
-       - The function `parse_device_config` processes each device's configuration, allowing custom IP addresses, 
-         speed settings, and proximity parameters for each individual device.
-
-    **Dynamic Port Management with OSCQuery**:
-    - If the configuration specifies `"OSCQuery"` for `port_rx`, the module uses the `oscq_giggletech` helper 
-      to dynamically retrieve the UDP port from the OSCQuery service. If not, a static port number from the config is used.
-
-    **Usage**:
-    - After parsing the configuration, the module initializes the devices and starts listening for OSC messages 
-      on the specified port. It supports multiple devices, each with their unique or global configurations.
-    
-    **Example Configurations**:
-    ```yaml
-    setup:
-      port_rx: OSCQuery  # Uses dynamic OSCQuery port
-      default_min_speed: 0.1
-      default_max_speed: 1.0
-
-    devices:
-      - ip: "192.168.1.2"
-        min_speed: 0.2
-        max_speed: 0.8
-    ```
-*/
-
-
-// NOTE REMOVED  from YML still here, not really used # Maximum Speed Scalar (10-100)
-//  #default_speed_scale: 100
+//! Configuration parsing is side-effect free; router sessions own network services.
 
 use std::fs::File;
 use std::io::Read;
@@ -60,7 +8,7 @@ use std::sync::Arc;
 use once_cell::sync::OnceCell;
 use yaml_rust::{YamlLoader, Yaml};
 use yaml_rust::yaml::Hash;
-mod oscq_giggletech;
+
 
 pub mod config_validator;
 mod yaml_validator;
@@ -169,6 +117,7 @@ fn normalize_avatar_parameter_address(s: &str) -> Option<Arc<String>> {
 #[derive(Clone, Debug)]
 pub(crate) struct GlobalConfig {
     pub port_rx: Arc<String>,
+    pub network: crate::oscquery::NetworkConfig,
     pub default_min_speed: f32,
     pub default_max_speed: f32,
     pub default_speed_scale: f32,
@@ -319,7 +268,12 @@ fn load_config_internal(verbose: bool) -> Result<(GlobalConfig, Vec<DeviceConfig
     };
     
     let setup = YamlHashWrapper {yaml_hash: setup.clone()};
-    let global_config = parse_global_config(setup);
+    let mut global_config = parse_global_config(setup);
+    let raw: serde_yaml::Value = serde_yaml::from_str(&config_data).map_err(|e| e.to_string())?;
+    if let Some(network) = raw["setup"].get("network") {
+        global_config.network = serde_yaml::from_value(network.clone()).map_err(|e| e.to_string())?;
+    }
+    global_config.network.validate()?;
 
     let devices = match map.get(&Yaml::String("devices".to_string())) {
         Some(devices_yaml) => match devices_yaml.as_vec() {
@@ -363,40 +317,7 @@ fn parse_global_config(setup: YamlHashWrapper) -> GlobalConfig {
         "9001".to_string()
     });
 
-    // Check if `port_rx` is "OSCQuery" or a numeric port
-    let port_rx: Arc<String> = if port_rx_str.eq_ignore_ascii_case("OSCQuery") {
-        // If it's "OSCQuery", try to use the port from the OSCQuery server
-        crate::log_ui::status("Using OSCQuery...");
-        match std::panic::catch_unwind(|| {
-            oscq_giggletech::initialize_and_get_udp_port()
-        }) {
-            Ok(udp_port) => {
-                crate::log_ui::status(&format!("OSCQuery ready (UDP port {})", udp_port));
-                Arc::new(udp_port.to_string())
-            }
-            Err(_) => {
-                crate::log_ui::status(
-                    "OSCQuery initialization failed. Falling back to default port 9001.",
-                );
-                Arc::new("9001".to_string())
-            }
-        }
-    } else {
-        // Otherwise, assume it's a port number in string format, validate, and wrap it in Arc
-        match u16::from_str_radix(&port_rx_str, 10) {
-            Ok(_) => {
-                crate::log_ui::status(&format!("Using fixed OSC port {}", port_rx_str));
-                Arc::new(port_rx_str)
-            }
-            Err(_) => {
-                crate::log_ui::status(&format!(
-                    "Warning: invalid port '{}', using default port 9001",
-                    port_rx_str
-                ));
-                Arc::new("9001".to_string())
-            }
-        }
-    };
+    let port_rx = Arc::new(port_rx_str);
 
     // Proceed with other config values with proper fallbacks
     let default_min_speed = setup.get_f64("default_min_speed").unwrap_or(5.0) as f32 / 100.0;
@@ -451,6 +372,7 @@ fn parse_global_config(setup: YamlHashWrapper) -> GlobalConfig {
     // Return the GlobalConfig struct with the updated port_rx
     GlobalConfig {
         port_rx,
+        network: Default::default(),
         default_min_speed,
         default_max_speed,
         default_max_speed_parameter,
@@ -558,4 +480,12 @@ fn parse_device_config(
         velocity_softcap,
         velocity_smoothing_ms,
     })
+}
+
+#[cfg(test)]
+pub(crate) fn test_configuration() -> (GlobalConfig, Vec<DeviceConfig>) {
+    let docs = YamlLoader::load_from_str("setup:\n  port_rx: '9001'\ndevices:\n  - ip: 127.0.0.1\n    proximity_parameter: proximity_01\n    max_speed_parameter: power\n").unwrap();
+    let global = parse_global_config(YamlHashWrapper { yaml_hash: docs[0]["setup"].as_hash().unwrap().clone() });
+    let device = parse_device_config(YamlHashWrapper { yaml_hash: docs[0]["devices"][0].as_hash().unwrap().clone() }, &global, 0, false).unwrap();
+    (global, vec![device])
 }

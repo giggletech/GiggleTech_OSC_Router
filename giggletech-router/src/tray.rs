@@ -454,6 +454,12 @@ body.ui-large #config-wrap .footer-group-settings {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.error-log-button {
+  border: 1px solid #3f3f4e; border-radius: 8px; padding: 6px 10px;
+  background: #2a2a36; color: #e8e8f0; font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.error-log-button:hover { background: #3f3f4e; }
+.error-log-button:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
 .log-card-close {
   flex-shrink: 0;
   width: 1.75rem;
@@ -585,6 +591,94 @@ body.ui-large .log-viz-card .log-card-body {
   padding-left: 6px;
   padding-right: 32px;
 }
+/* Match the device panels, including the settings column's normal / VR zoom. */
+.quest-settings-wrap {
+  direction: ltr;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 0 32px 24px 6px;
+}
+#main.devices-centered-layout .quest-settings-wrap {
+  max-width: 960px;
+  padding-left: 32px;
+}
+.quest-settings {
+  background: #16161e;
+  border: 2px solid #2a2a36;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.quest-settings-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 32px;
+  cursor: pointer;
+  list-style: none;
+}
+.quest-settings-header::-webkit-details-marker { display: none; }
+.quest-settings-header:hover { background: #1c1c27; }
+.quest-settings-header:focus-visible { outline: 3px solid #a855f7; outline-offset: -5px; }
+.quest-settings-title { color: #c4b5fd; font-size: 2.2rem; font-weight: 600; }
+.quest-mode-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 2px solid #3f3f4e;
+  border-radius: 999px;
+  color: #b8b8c8;
+  background: #0f0f14;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.quest-mode-badge.quest-enabled { color: #e9d5ff; background: #2e1065; border-color: #7c3aed; }
+.quest-disclosure { color: #a1a1b5; font-size: 1.5rem; transform: rotate(-90deg); }
+.quest-settings[open] .quest-disclosure { transform: none; }
+.quest-settings-body { display: flex; flex-direction: column; gap: 28px; padding: 4px 32px 32px; }
+.quest-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; cursor: pointer; }
+.quest-label-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.quest-hint { display: block; color: #a1a1b5; font-size: 1.5rem; line-height: 1.5; }
+.quest-lan-fields { display: flex; flex-direction: column; gap: 24px; padding: 24px; border: 2px solid #2a2a36; border-radius: 16px; background: #12121a; }
+.quest-lan-fields[hidden] { display: none; }
+.quest-field { display: flex; flex-direction: column; gap: 10px; color: #d8d8e8; font-size: 1.8rem; }
+.quest-optional { color: #a1a1b5; font-size: 1.5rem; }
+.quest-field input {
+  width: 100%; min-width: 0; padding: 16px 20px; border-radius: 12px;
+  border: 2px solid #3f3f4e; background: #0f0f14; color: #e8e8f0;
+  font: inherit; font-variant-numeric: tabular-nums;
+}
+.quest-field input::placeholder { color: #8888a0; }
+.quest-field input:focus { outline: none; border-color: #a855f7; }
+.quest-ip-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.quest-ip-row input { flex: 1; min-width: 160px; }
+.quest-ip-row button { white-space: nowrap; }
+#quest-search-choices { width: 100%; padding: 12px; background: #20202b; color: #eee; border: 1px solid #a855f7; border-radius: 8px; font: inherit; }
+.quest-output-note { color: #e9d5ff; background: #241832; border-radius: 12px; padding: 16px 20px; font-size: 1.5rem; line-height: 1.5; }
+.quest-save-hint { padding-top: 4px; }
+.osc-debug-section { border-top: 2px solid #2a2a36; padding-top: 24px; }
+#osc-debug-panel { margin-top: 24px; }
+#osc-debug-panel[hidden] { display: none; }
+#osc-debug-receiver { overflow-wrap: anywhere; }
+.osc-debug-summary { color: #c4b5fd; font-size: 1.5rem; line-height: 1.5; margin: 8px 0 16px; }
+.osc-debug-tools { display: flex; gap: 12px; margin-bottom: 16px; }
+.osc-debug-tools input {
+  flex: 1; min-width: 0; padding: 12px 16px; border: 2px solid #3f3f4e;
+  border-radius: 12px; background: #0f0f14; color: #e8e8f0; font: inherit; font-size: 1.6rem;
+}
+.osc-debug-tools input:focus { outline: none; border-color: #a855f7; }
+#osc-debug-lines {
+  height: 400px; overflow: auto; padding: 16px; margin-bottom: 12px; border-radius: 12px;
+  background: #0f0f14; border: 2px solid #2a2a36; direction: ltr;
+  font: 1.5rem/1.5 "Cascadia Code", Consolas, monospace; user-select: text;
+}
+.osc-debug-entry { padding: 12px 0; border-bottom: 2px solid #2a2a36; overflow-wrap: anywhere; }
+.osc-debug-entry:first-child { padding-top: 0; }
+.osc-debug-meta { color: #a1a1b5; font-size: 1.3rem; }
+.osc-debug-address { color: #e9d5ff; }
+.osc-debug-values { color: #86efac; white-space: pre-wrap; }
+.osc-debug-blocked .osc-debug-meta, .osc-debug-error .osc-debug-address { color: #fbbf24; }
+.osc-debug-empty { color: #a1a1b5; font-family: "Segoe UI", sans-serif; }
+
 .device-card {
   width: 100%;
   /* test-slider-col 144px − horizontal padding 40px */
@@ -1616,6 +1710,71 @@ button.device-status {
       <div id="config-column-divider" aria-hidden="true"></div>
       <div id="config-status"></div>
       <div id="config-scroll">
+        <div class="quest-settings-wrap">
+          <details class="quest-settings" id="quest-settings">
+            <summary class="quest-settings-header">
+              <span class="quest-settings-title">Quest / LAN receiver</span>
+              <span class="quest-mode-badge" id="quest-mode-badge">Desktop</span>
+              <span class="quest-disclosure" aria-hidden="true">&#9660;</span>
+            </summary>
+            <div class="quest-settings-body">
+              <label class="quest-toggle-row" for="net-lan">
+                <span class="quest-label-copy">
+                  <span class="velocity-toggle-label">Standalone Quest</span>
+                  <span class="quest-hint">Receive from VRChat on your Quest over Wi-Fi.</span>
+                </span>
+                <span class="velocity-switch">
+                  <input id="net-lan" type="checkbox" class="velocity-toggle-input" role="switch" onchange="onQuestModeChange()">
+                  <span class="velocity-toggle-track" aria-hidden="true"><span class="velocity-toggle-thumb"></span></span>
+                </span>
+              </label>
+              <div class="quest-lan-fields" id="quest-lan-fields" hidden>
+                <div class="quest-field">
+                  <label for="net-sender">Quest IP address</label>
+                  <div class="quest-ip-row">
+                  <input id="net-sender" type="text" placeholder="e.g. 192.168.1.20" maxlength="15" inputmode="decimal"
+                    spellcheck="false" autocomplete="off" aria-describedby="quest-sender-hint" oninput="updateQuestSettingsUi()">
+                    <button type="button" class="btn btn-secondary btn-sm" id="quest-search-button" onclick="findQuest()">Find Quest</button>
+                  </div>
+                  <span class="quest-hint" id="quest-search-status" role="status" aria-live="polite"></span>
+                  <select id="quest-search-choices" aria-label="Choose your Quest's VRChat device" hidden onchange="chooseQuest(this.value)"></select>
+                  <span class="quest-hint" id="quest-sender-hint">Only this Quest can control your devices. Leave blank to receive data with motors off.</span>
+                </div>
+                <label class="quest-field" for="net-bind">
+                  <span>Computer IP address <span class="quest-optional">(optional)</span></span>
+                  <input id="net-bind" type="text" placeholder="Automatic" maxlength="15" inputmode="decimal"
+                    spellcheck="false" autocomplete="off" aria-describedby="quest-bind-hint">
+                  <span class="quest-hint" id="quest-bind-hint">Leave blank unless you need to choose a Wi-Fi or Ethernet adapter.</span>
+                </label>
+              </div>
+              <p class="quest-output-note" id="quest-output-note" aria-live="polite"></p>
+              <p class="quest-hint quest-save-hint">Save to apply connection settings.</p>
+              <div class="osc-debug-section">
+                <label class="quest-toggle-row" for="osc-debug-toggle">
+                  <span class="quest-label-copy">
+                    <span class="velocity-toggle-label">Show OSC stream</span>
+                    <span class="quest-hint">See messages arriving from your phone or Quest.</span>
+                  </span>
+                  <span class="velocity-switch">
+                    <input id="osc-debug-toggle" type="checkbox" class="velocity-toggle-input" role="switch"
+                      aria-controls="osc-debug-panel" onchange="toggleOscDebug(this.checked)">
+                    <span class="velocity-toggle-track" aria-hidden="true"><span class="velocity-toggle-thumb"></span></span>
+                  </span>
+                </label>
+                <div id="osc-debug-panel" hidden>
+                  <p class="quest-hint" id="osc-debug-receiver"></p>
+                  <p class="osc-debug-summary" id="osc-debug-summary" role="status">Waiting for receiver...</p>
+                  <div class="osc-debug-tools">
+                    <input id="osc-debug-filter" type="search" placeholder="Filter address or sender" aria-label="Filter OSC messages" oninput="renderOscDebug()">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="copyOscDebug(this)">Copy</button>
+                  </div>
+                  <div id="osc-debug-lines" role="log" aria-live="off"></div>
+                  <p class="quest-hint" id="osc-debug-help">Showing messages sent to this router, including unconfigured addresses and blocked senders. Latest 256 messages; newest first.</p>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
         <div id="device-list"></div>
         <div class="footer-actions">
           <div class="footer-group footer-group-primary">
@@ -1647,6 +1806,7 @@ button.device-status {
           <div class="log-card log-console-card" id="log-console-card">
             <div class="log-card-header">
               <h3>Console</h3>
+              <button type="button" class="error-log-button" onclick="window.ipc.postMessage('open-error-logs')">Open logs folder</button>
             </div>
             <div class="log-card-body">
               <div id="log-box">
@@ -1662,6 +1822,8 @@ button.device-status {
   </div>
 </div>
 <script>{{COLLIDER_VIZ_RUNTIME}}</script>
+<script>{{OSC_DEBUG_RUNTIME}}</script>
+<script>{{QUEST_DISCOVERY_RUNTIME}}</script>
 <script>
 let autoStartEnabled = false;
 let autoStartBusy = false;
@@ -3006,17 +3168,46 @@ function commitOscPortInput() {
   saveConfig(true);
 }
 
+function onQuestModeChange() {
+  if (document.getElementById('net-lan').checked) {
+    editorPortRx = 'OSCQuery';
+    updateOscPortUi();
+  }
+  updateQuestSettingsUi();
+}
+
+function updateQuestSettingsUi() {
+  const lan = document.getElementById('net-lan').checked;
+  const hasSender = document.getElementById('net-sender').value.trim() !== '';
+  const badge = document.getElementById('quest-mode-badge');
+  badge.textContent = lan ? 'Quest' : 'Desktop';
+  badge.classList.toggle('quest-enabled', lan);
+  document.getElementById('quest-lan-fields').hidden = !lan;
+  const note = document.getElementById('quest-output-note');
+  note.hidden = !lan || hasSender;
+  note.textContent = 'Enter your Quest IP address to enable the motors and test controls.';
+}
+
 function saveConfig(quiet) {
   window.ipc.postMessage('save-config:' + JSON.stringify({
     devices: editorDevices,
     min_speed: editorSpeedDefaults.min,
     max_speed_cap: editorSpeedDefaults.max,
     port_rx: editorPortRx,
+    network: {lan: document.getElementById('net-lan').checked,
+      bind_ip: document.getElementById('net-lan').checked ? document.getElementById('net-bind').value.trim() : '',
+      sender_ip: document.getElementById('net-lan').checked ? document.getElementById('net-sender').value.trim() : '',
+      receive_only: false},
     quiet: !!quiet
   }));
 }
 
 window.onConfigLoaded = function(state) {
+  const network = state.network || {};
+  document.getElementById('net-lan').checked = !!network.lan;
+  document.getElementById('net-bind').value = network.bind_ip || '';
+  document.getElementById('net-sender').value = network.sender_ip || '';
+  updateQuestSettingsUi();
   if (state.min_speed != null) editorSpeedDefaults.min = state.min_speed;
   if (state.max_speed_cap != null) editorSpeedDefaults.max = state.max_speed_cap;
   if (state.default_use_velocity_control != null) {
@@ -3263,6 +3454,8 @@ fn output_html() -> String {
     serde_json::to_string(collider_viz::COLLIDER_VIZ_CARD_INNER).unwrap_or_else(|_| "\"\"".to_string());
   OUTPUT_HTML
     .replace(LOGO_PLACEHOLDER, &uri)
+    .replace("{{OSC_DEBUG_RUNTIME}}", include_str!("osc_debug_ui.js"))
+    .replace("{{QUEST_DISCOVERY_RUNTIME}}", include_str!("quest_discovery_ui.js"))
     .replace(COLLIDER_VIZ_STYLES_PLACEHOLDER, collider_viz::COLLIDER_VIZ_STYLES)
     .replace(COLLIDER_VIZ_RUNTIME_PLACEHOLDER, collider_viz::COLLIDER_VIZ_RUNTIME)
     .replace(COLLIDER_VIZ_CARD_INNER_PLACEHOLDER, &card_inner)
@@ -3280,6 +3473,7 @@ enum UserEvent {
   ColliderVizClose(usize),
   PingResults(String),
   MdnsLookupResult(String),
+  QuestLookupResult(String),
   MaxSpeedFromVrc(String),
   ShowOutput,
 }
@@ -3547,6 +3741,7 @@ impl UiState {
   }
 
   fn close_output(&mut self) {
+    crate::osc_debug::set_enabled(false);
     self.output = None;
     self.status_synced = 0;
     self.status_epoch = log_ui::buffer_epoch();
@@ -3598,12 +3793,25 @@ fn handle_config_ipc(
   event_proxy: &EventLoopProxy<UserEvent>,
   msg: &str,
 ) {
-  if msg == "load-config" {
+  if msg == "open-error-logs" {
+    if let Err(e) = crate::error_log::open_folder() {
+      log_ui::error(&format!("Could not open logs folder: {}", e));
+    }
+  } else if let Some(enabled) = msg.strip_prefix("osc-debug-enabled:") {
+    crate::osc_debug::set_enabled(enabled == "1");
+  } else if let Some(cursor) = msg.strip_prefix("osc-debug:") {
+    if let Ok(cursor) = cursor.parse::<u64>() {
+      if let Ok(json) = serde_json::to_string(&crate::osc_debug::snapshot(cursor)) {
+        let _ = webview.evaluate_script(&format!("window.oscDebugReceive({});", json));
+      }
+    }
+  } else if msg == "load-config" {
     match config_editor::load_editor_json() {
       Ok(json) => {
         let _ = webview.evaluate_script(&format!("window.onConfigLoaded({});", json));
       }
       Err(e) => {
+        log_ui::error(&format!("Settings: {}", e));
         let err = serde_json::to_string(&e).unwrap_or_else(|_| "\"Unknown error\"".to_string());
         let _ = webview.evaluate_script(&format!("window.onConfigError({});", err));
       }
@@ -3630,7 +3838,7 @@ fn handle_config_ipc(
         ));
       }
       Err(e) => {
-        log_ui::status(&format!("Failed to update auto-start: {}", e));
+        log_ui::error(&format!("Failed to update auto-start: {}", e));
         let err = serde_json::to_string(&format!("Failed to update auto-start: {}", e))
           .unwrap_or_else(|_| "\"Failed to update auto-start\"".to_string());
         let enabled = is_auto_start_enabled();
@@ -3650,6 +3858,7 @@ fn handle_config_ipc(
         ));
       }
       Err(e) => {
+        log_ui::error(&format!("Settings: {}", e));
         let err = serde_json::to_string(&e).unwrap_or_else(|_| "\"Unknown error\"".to_string());
         let _ = webview.evaluate_script(&format!("window.onConfigError({});", err));
       }
@@ -3670,6 +3879,16 @@ fn handle_config_ipc(
     let results = ping_monitor.snapshot_for_ips(&req.ips);
     if let Ok(payload) = serde_json::to_string(&serde_json::json!({ "results": results })) {
       let _ = event_proxy.send_event(UserEvent::PingResults(payload));
+    }
+  } else if let Some(json) = msg.strip_prefix("quest-search:") {
+    if let Ok(request) = serde_json::from_str::<crate::quest_discovery::Request>(json) {
+      let proxy = event_proxy.clone();
+      std::thread::spawn(move || {
+        let result = crate::quest_discovery::search(request);
+        if let Ok(json) = serde_json::to_string(&result) {
+          let _ = proxy.send_event(UserEvent::QuestLookupResult(json));
+        }
+      });
     }
   } else if let Some(json) = msg.strip_prefix("mdns-check:") {
     let req: MdnsCheckRequest = match serde_json::from_str(json) {
@@ -3868,6 +4087,12 @@ pub fn run(start_minimized: bool, primary: PrimaryInstance) {
         }
       }
 
+      Event::UserEvent(UserEvent::QuestLookupResult(json)) => {
+        if let Some(output) = &ui_state.output {
+          let _ = output.webview.evaluate_script(&format!("window.onQuestSearchResult({});", json));
+        }
+      }
+
       Event::UserEvent(UserEvent::MaxSpeedFromVrc(json)) => {
         if let Some(output) = &ui_state.output {
           let _ = output.webview.evaluate_script(&format!(
@@ -3915,7 +4140,7 @@ pub fn run(start_minimized: bool, primary: PrimaryInstance) {
           let new_checked = !auto_start.is_checked();
           auto_start.set_checked(new_checked);
           if let Err(e) = set_auto_start(new_checked) {
-            log_ui::status(&format!("Failed to update auto-start: {}", e));
+            log_ui::error(&format!("Failed to update auto-start: {}", e));
             auto_start.set_checked(!new_checked);
           }
         } else if menu_event.id == exit_item.id() {

@@ -14,14 +14,18 @@ mod collider_viz;
 mod config;
 mod config_editor;
 mod device_discovery;
+mod quest_discovery;
 mod device_ping;
 mod device_test;
 mod data_processing;
 mod giggletech_osc;
 mod handle_proximity_parameter;
 mod log_ui;
+mod error_log;
 mod osc_timeout;
+mod osc_debug;
 mod router;
+mod oscquery;
 mod stop_pats;
 mod terminator;
 mod vrc_osc;
@@ -37,10 +41,14 @@ fn main() {
 
     std::panic::set_hook(Box::new(|panic_info| {
         let message = format!("Application panicked: {}", panic_info);
-        log_ui::status(&message);
+        log_ui::error(&message);
         eprintln!("{}", message);
     }));
 
+    match error_log::initialize() {
+        Ok(path) => log_ui::status(&format!("Error log: {}", path.display())),
+        Err(e) => log_ui::status(&format!("Error log unavailable: {}", e)),
+    }
     log_ui::status("Starting GiggleTech OSC Router...");
 
     let no_tray = std::env::args().any(|a| a == "--no-tray");
@@ -97,30 +105,38 @@ fn run_with_tray(
         }
     }
 
-    std::thread::spawn(|| {
+    let router_thread = std::thread::spawn(|| {
         async_std::task::block_on(async {
             let restart_rx = router::init_restart_channel();
             if let Err(e) = router::run_giggletech_loop(restart_rx).await {
                 let error_message = format!("Application encountered an error: {}", e);
-                log_ui::status(&error_message);
+                log_ui::error(&error_message);
             }
         });
     });
 
     tray::run(start_minimized, primary);
+    router::request_shutdown();
+    let _ = router_thread.join();
 }
 
 fn run_console_mode() {
     log_ui::set_console_mirror(true);
+    std::thread::spawn(|| {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        runtime.block_on(async { let _ = tokio::signal::ctrl_c().await; });
+        router::request_shutdown();
+    });
 
     async_std::task::block_on(async {
         let restart_rx = router::init_restart_channel();
         if let Err(e) = router::run_giggletech_loop(restart_rx).await {
             let error_message = format!("Application encountered an error: {}", e);
-            log_ui::status(&error_message);
+            log_ui::error(&error_message);
             eprintln!("{}", error_message);
         }
 
+        if router::is_shutting_down() { return; }
         println!("Press Enter to exit...");
         let mut input = String::new();
         io::stdin().read_line(&mut input).unwrap();

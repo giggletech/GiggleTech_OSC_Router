@@ -10,16 +10,15 @@
 |------|---------|
 | **config.yml** | Device IPs, VRChat parameters, speeds, and global setup |
 | **GiggleTech.exe** | OSC router and settings window (system tray) |
-| **Giggletech_OSCQuery_Installer.exe** | OSCQuery helper — discovers VRChat’s OSC listen port when using `OSCQuery` mode |
 
-Logs are written to **giggletech_log.txt** beside the executable.
+Receive diagnostics appear in Console and the Quest OSC stream. Errors are saved automatically to `%LOCALAPPDATA%\GiggleTech\logs\errors.log`. Click **Console ? Open logs folder** to collect the current and previous log for a bug report.
 
 ---
 
 ## Overview
 
 1. Put your GiggleTech device on Wi‑Fi and note its IP.
-2. Install the OSCQuery helper (if you use `OSCQuery` for `port_rx`).
+2. Choose integrated `OSCQuery` mode or a fixed receive port. No helper installer is needed.
 3. Run **GiggleTech.exe** and keep it open while in VRChat.
 
 The router listens for VRChat OSC (proximity, max speed, etc.), drives motors over UDP, and can report whether each device is reachable back to VRChat avatar parameters.
@@ -63,7 +62,7 @@ After saving, power-cycle the device. Three blinks and three buzzes mean it join
 ## Step 2: Software setup
 
 1. Download the latest release from the GiggleTech GitHub.
-2. Run **Giggletech_OSCQuery_Installer.exe** if you plan to use `port_rx: OSCQuery` in config (recommended for VRChat).
+2. For standalone Quest, follow [QUEST_SETUP.md](QUEST_SETUP.md). Desktop configs remain localhost-only by default.
 3. Launch **GiggleTech.exe**. A settings window and tray icon appear; the router starts automatically.
 
 ### VR mode
@@ -120,7 +119,7 @@ setup:
 
 | Key | Description |
 |-----|-------------|
-| `port_rx` | `OSCQuery` (use VRChat’s discovered port) or a fixed UDP port string, e.g. `"9001"` |
+| `port_rx` | `OSCQuery` (advertise the router’s own assigned receive port) or a fixed UDP port string, e.g. `"9001"` |
 | `default_min_speed` / `default_max_speed` | Default motor power range as **percent** (5–100) for devices that omit `max_speed` |
 | `default_start_tx` | Starting motor level when a pat begins (device TX scale) |
 | `default_max_speed_parameter` | VRChat parameter name (without prefix) for global max speed, default `max_speed` |
@@ -192,7 +191,7 @@ For help, use the GiggleTech Discord or support email from the release page.
 - Graceful handling when devices are offline (no crash on unreachable networks)
 - Background **ping** monitoring and optional **VRChat online OSC** per device
 - Connection manager for UDP to hardware with improved error logging
-- More reliable **OSCQuery** startup with fallback to port `9001`
+- Integrated **OSCQuery** HTTP/mDNS discovery; startup errors are reported without silently switching ports
 - **VR mode** UI scaling in the settings window
 
 See **change_log.txt** for earlier releases (velocity control, YAML config, motor start speed, etc.).

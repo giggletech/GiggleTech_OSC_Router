@@ -121,6 +121,8 @@ fn parse_max_speed_and_parameter(
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Setup {
+    #[serde(default)]
+    pub network: crate::oscquery::NetworkConfig,
     pub port_rx: String,
     pub default_min_speed: u32,
     pub default_max_speed: u32,
@@ -205,7 +207,12 @@ devices:
     proximity_parameter: proximity_01
     max_speed: 18
 setup:
-  port_rx: "9001"
+  port_rx: 9001
+  network:
+    lan: true
+    sender_ip: "192.168.1.20"
+    bind_ip: "192.168.1.103"
+    receive_only: true
   default_min_speed: 5
   default_max_speed: 25
   default_start_tx: 20
@@ -218,5 +225,12 @@ setup:
 "#;
         let cfg: Config = serde_yaml::from_str(yaml).unwrap();
         assert_eq!(cfg.devices[0].max_speed, Some(18));
+        assert_eq!(cfg.setup.port_rx, "9001");
+        let saved = serde_yaml::to_string(&cfg).unwrap();
+        let roundtrip: Config = serde_yaml::from_str(&saved).unwrap();
+        assert!(roundtrip.setup.network.receive_only);
+        assert!(roundtrip.setup.network.lan);
+        assert_eq!(roundtrip.setup.network.sender_ip, "192.168.1.20");
+        assert_eq!(roundtrip.setup.network.bind_ip, "192.168.1.103");
     }
 }

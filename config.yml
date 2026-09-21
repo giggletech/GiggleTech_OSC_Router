@@ -28,6 +28,11 @@ devices:
   velocity_softcap: null
   velocity_smoothing_ms: null
 setup:
+  network:
+    lan: true
+    bind_ip: ''
+    sender_ip: 192.168.1.102
+    receive_only: false
   port_rx: OSCQuery
   default_min_speed: 5
   default_max_speed: 25

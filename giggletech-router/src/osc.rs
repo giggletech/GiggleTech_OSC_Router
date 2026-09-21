@@ -142,6 +142,7 @@ impl Stream for OscSocket {
             None => None,
             Some(packet) => Some(match packet {
                 Err(err) => Err(err.into()),
+                Ok((buf, _)) if !bounded_packet(&buf) => Err(Error::InvalidPacket),
                 Ok((buf, peer_addr)) => rosc::decoder::decode(&buf[..])
                     .map_err(|e| e.into())
                     .map(|p| (p, peer_addr)),
@@ -198,4 +199,75 @@ fn check_len(buf: &[u8], len: usize) -> Result<(), Error> {
     } else {
         Ok(())
     }
+}
+
+// Check bundle framing before rosc's recursive decoder. Limits apply to the entire datagram.
+fn bounded_packet(bytes: &[u8]) -> bool {
+    let mut pending = vec![(bytes, 0usize)];
+    let mut count = 0;
+    while let Some((packet, depth)) = pending.pop() {
+        count += 1;
+        if depth > 16 || count > 256 || packet.is_empty() { return false; }
+        if packet[0] == b'/' && !bounded_message(packet) { return false; }
+        if packet.starts_with(b"#bundle\0") {
+            if packet.len() < 16 { return false; }
+            let mut offset = 16;
+            while offset < packet.len() {
+                if offset + 4 > packet.len() { return false; }
+                let n = u32::from_be_bytes([packet[offset],packet[offset+1],packet[offset+2],packet[offset+3]]) as usize;
+                offset += 4;
+                if n == 0 || n > packet.len() - offset || pending.len() >= 256 { return false; }
+                pending.push((&packet[offset..offset+n], depth + 1));
+                offset += n;
+            }
+        }
+    }
+    true
+}
+
+#[cfg(test)]
+mod bounds_tests {
+    use super::*;
+    #[test]
+    fn bounds_recursive_decoder_and_bad_lengths() {
+        let mut p = rosc::encoder::encode(&rosc::OscPacket::Message(rosc::OscMessage { addr: "/test".into(), args: vec![rosc::OscType::Float(0.5)] })).unwrap();
+        assert!(bounded_packet(&p));
+        for _ in 0..17 {
+            let mut outer = b"#bundle\0\0\0\0\0\0\0\0\x01".to_vec();
+            outer.extend_from_slice(&(p.len() as u32).to_be_bytes()); outer.extend(p); p = outer;
+        }
+        assert!(!bounded_packet(&p));
+        assert!(!bounded_packet(b"#bundle\0"));
+    }
+}
+
+// Validate blob lengths and array nesting before rosc allocates from untrusted lengths.
+fn bounded_message(packet: &[u8]) -> bool {
+    fn string_end(p: &[u8], offset: usize) -> Option<usize> {
+        let n = p.get(offset..)?.iter().position(|b| *b == 0)?;
+        let end = offset + ((n + 4) & !3);
+        if end <= p.len() { Some(end) } else { None }
+    }
+    let Some(tags_start) = string_end(packet, 0) else { return false; };
+    let Some(mut offset) = string_end(packet, tags_start) else { return false; };
+    let mut depth = 0usize;
+    for tag in packet[tags_start..offset].iter().copied().take_while(|b| *b != 0) {
+        match tag {
+            b',' | b'T' | b'F' | b'N' | b'I' => {},
+            b'[' => { depth += 1; if depth > 16 { return false; } },
+            b']' => { if depth == 0 { return false; } depth -= 1; },
+            b'i' | b'f' | b'c' | b'r' | b'm' => offset += 4,
+            b'h' | b'd' | b't' => offset += 8,
+            b's' | b'S' => { let Some(end) = string_end(packet, offset) else { return false; }; offset = end; },
+            b'b' => {
+                let Some(len) = packet.get(offset..offset+4) else { return false; };
+                let n = u32::from_be_bytes([len[0],len[1],len[2],len[3]]) as usize;
+                if n > packet.len() { return false; }
+                offset += 4 + ((n + 3) & !3);
+            },
+            _ => return false,
+        }
+        if offset > packet.len() { return false; }
+    }
+    depth == 0
 }

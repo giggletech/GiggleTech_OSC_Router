@@ -47,6 +47,8 @@ pub struct EditorDevice {
 /// `port_rx` in config.yml: `"OSCQuery"` or a UDP port number (e.g. `"9001"`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EditorState {
+  #[serde(default)]
+  pub network: crate::oscquery::NetworkConfig,
   pub devices: Vec<EditorDevice>,
   pub min_speed: u32,
   pub max_speed_cap: u32,
@@ -108,6 +110,7 @@ pub fn load_editor_state() -> Result<EditorState, String> {
   let default_max_speed_parameter = cfg.setup.default_max_speed_parameter.clone();
 
   Ok(EditorState {
+    network: cfg.setup.network.clone(),
     devices: cfg
       .devices
       .into_iter()
@@ -311,6 +314,8 @@ pub fn save_editor_state(state: &EditorState, quiet: bool) -> Result<(), String>
     })
     .collect();
 
+  state.network.validate()?;
+  cfg.setup.network = state.network.clone();
   let port_rx = normalize_port_rx_for_editor(&state.port_rx);
   if port_rx.eq_ignore_ascii_case("OSCQuery") {
     cfg.setup.port_rx = "OSCQuery".to_string();

@@ -18,6 +18,10 @@ use crate::log_ui;
 use crate::stop_pats;
 use crate::terminator;
 
+static ACCEPT_TESTS: AtomicBool = AtomicBool::new(false);
+static TEST_GENERATION: AtomicU64 = AtomicU64::new(0);
+pub fn enable_tests(enabled: bool) { ACCEPT_TESTS.store(enabled, Ordering::SeqCst); }
+
 const MOTOR_SPEED_SCALE: f32 = 0.66;
 
 #[derive(Clone)]
@@ -72,6 +76,17 @@ fn test_state(ip: &str) -> TestDeviceState {
   clone
 }
 
+pub async fn drain_test_commands() {
+  ACCEPT_TESTS.store(false, Ordering::SeqCst);
+  TEST_GENERATION.fetch_add(1, Ordering::SeqCst);
+  let states: Vec<_> = TEST_DEVICES.lock().unwrap().values().map(|s| {
+    s.epoch.fetch_add(1, Ordering::SeqCst);
+    s.running.store(false, Ordering::SeqCst);
+    s.command_lock.clone()
+  }).collect();
+  for lock in states { let _guard = lock.lock().await; }
+}
+
 pub fn stop_all_test_terminators() {
   let ips: Vec<String> = TEST_DEVICES
     .lock()
@@ -91,6 +106,8 @@ pub fn set_device_motor(ip: String, level: f32) {
 }
 
 fn set_device_motor_output(ip: String, output_percent: f32) {
+  let generation = TEST_GENERATION.load(Ordering::SeqCst);
+  if !ACCEPT_TESTS.load(Ordering::SeqCst) || !output_percent.is_finite() { return; }
   let ip = ip.trim().to_string();
   if ip.is_empty() {
     return;
@@ -102,6 +119,7 @@ fn set_device_motor_output(ip: String, output_percent: f32) {
   let epoch = state.epoch.clone();
   std::thread::spawn(move || {
     async_std::task::block_on(async move {
+      if generation != TEST_GENERATION.load(Ordering::SeqCst) { return; }
       if let Err(e) = set_device_motor_async(
         &ip,
         output_percent,
@@ -112,7 +130,7 @@ fn set_device_motor_output(ip: String, output_percent: f32) {
       )
       .await
       {
-        log_ui::status(&format!("Device test error ({}): {}", ip, e));
+        log_ui::error(&format!("Device test error ({}): {}", ip, e));
       }
     });
   });
@@ -133,7 +151,7 @@ pub fn stop_device(ip: String) {
       if let Err(e) =
         stop_device_async(&ip, epoch_at_request, &command_lock, &running, &epoch).await
       {
-        log_ui::status(&format!("Device test error ({}): {}", ip, e));
+        log_ui::error(&format!("Device test error ({}): {}", ip, e));
       }
     });
   });
