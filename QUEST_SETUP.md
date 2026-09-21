@@ -64,12 +64,12 @@ The HTTP listener exposes only OSCQuery GET metadata, no management controls.
 
 ## Live OSC stream in GiggleTech
 
-Expand **Quest / LAN receiver** and turn on **Show OSC stream**. This takes effect
-immediately; no Save is needed for the debug toggle. The messages appear directly
-under it, with time, sender IP/port, OSC address, argument types, and values. Use
+Expand **Quest / LAN receiver** to see the always-on **OSC stream**. No toggle or
+Save is needed. Messages appear inside the dropdown with time, sender IP/port,
+OSC address, argument types, and values. Use
 **Filter** to find a sender/address, or **Copy** to send the visible history to a tester.
-Turning it off stops debug capture and clears its history; OSC routing and motors
-continue normally.
+Capture continues while the dropdown or window is closed, keeping the latest 256
+messages ready when reopened. OSC traffic does not appear in the main Console.
 
 The panel shows the actual UDP destination. To test with a phone OSC app, put both
 on the same LAN, enable Standalone Quest/LAN and Save, then enter that destination
@@ -84,7 +84,7 @@ are shown per message; long strings/addresses and arrays are abbreviated, and bl
 show their byte count. Malformed packets appear as decode errors (sender unavailable
 at that decoder stage). The regular **Console** still shows startup/runtime errors.
 OSC message history is in memory; Copy saves it to the clipboard. Errors are saved
-automatically, independently of the stream toggle, as described below.
+automatically as described below.
 
 ## Error log for testers
 
@@ -96,7 +96,7 @@ The file records dated errors, process ID, and a startup line with app version a
 config path. It includes startup/configuration failures, settings load/save errors,
 reported network/device failures, malformed OSC reports, and Rust panics. Each entry
 is written immediately and survives normal app restarts. It works in tray and console
-modes, even with the OSC stream off. Ordinary OSC values are not written to this file.
+modes, even with the dropdown closed. Ordinary OSC values are not written to this file.
 
 At 1 MiB, the file rotates to `errors.previous.log`; only that previous file and the
 current one are kept. Malformed-packet reports are limited to one per second. If the

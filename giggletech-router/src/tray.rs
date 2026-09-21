@@ -1750,18 +1750,13 @@ button.device-status {
               <p class="quest-output-note" id="quest-output-note" aria-live="polite"></p>
               <p class="quest-hint quest-save-hint">Save to apply connection settings.</p>
               <div class="osc-debug-section">
-                <label class="quest-toggle-row" for="osc-debug-toggle">
+                <div class="quest-toggle-row">
                   <span class="quest-label-copy">
-                    <span class="velocity-toggle-label">Show OSC stream</span>
-                    <span class="quest-hint">See messages arriving from your phone or Quest.</span>
+                    <span class="velocity-toggle-label">OSC stream</span>
+                    <span class="quest-hint">Always listening for messages from your phone or Quest.</span>
                   </span>
-                  <span class="velocity-switch">
-                    <input id="osc-debug-toggle" type="checkbox" class="velocity-toggle-input" role="switch"
-                      aria-controls="osc-debug-panel" onchange="toggleOscDebug(this.checked)">
-                    <span class="velocity-toggle-track" aria-hidden="true"><span class="velocity-toggle-thumb"></span></span>
-                  </span>
-                </label>
-                <div id="osc-debug-panel" hidden>
+                </div>
+                <div id="osc-debug-panel">
                   <p class="quest-hint" id="osc-debug-receiver"></p>
                   <p class="osc-debug-summary" id="osc-debug-summary" role="status">Waiting for receiver...</p>
                   <div class="osc-debug-tools">
@@ -3741,7 +3736,6 @@ impl UiState {
   }
 
   fn close_output(&mut self) {
-    crate::osc_debug::set_enabled(false);
     self.output = None;
     self.status_synced = 0;
     self.status_epoch = log_ui::buffer_epoch();
@@ -3797,8 +3791,6 @@ fn handle_config_ipc(
     if let Err(e) = crate::error_log::open_folder() {
       log_ui::error(&format!("Could not open logs folder: {}", e));
     }
-  } else if let Some(enabled) = msg.strip_prefix("osc-debug-enabled:") {
-    crate::osc_debug::set_enabled(enabled == "1");
   } else if let Some(cursor) = msg.strip_prefix("osc-debug:") {
     if let Ok(cursor) = cursor.parse::<u64>() {
       if let Ok(json) = serde_json::to_string(&crate::osc_debug::snapshot(cursor)) {

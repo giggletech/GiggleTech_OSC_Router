@@ -11,7 +11,7 @@
 | **config.yml** | Device IPs, VRChat parameters, speeds, and global setup |
 | **GiggleTech.exe** | OSC router and settings window (system tray) |
 
-Receive diagnostics appear in Console and the Quest OSC stream. Errors are saved automatically to `%LOCALAPPDATA%\GiggleTech\logs\errors.log`. Click **Console ? Open logs folder** to collect the current and previous log for a bug report.
+Live OSC messages appear only in the always-on stream inside the Quest dropdown. Console shows status and errors. Errors are saved automatically to `%LOCALAPPDATA%\GiggleTech\logs\errors.log`. Click **Console ? Open logs folder** to collect the current and previous log for a bug report.
 
 ---
 

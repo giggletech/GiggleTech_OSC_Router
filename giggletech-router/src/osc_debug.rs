@@ -29,7 +29,6 @@ struct History {
     sender_filter: String,
     motors_enabled: bool,
     active: bool,
-    enabled: bool,
     received: u64,
     invalid: u64,
     entries: VecDeque<Entry>,
@@ -42,7 +41,6 @@ pub struct Snapshot {
     sender_filter: String,
     motors_enabled: bool,
     active: bool,
-    enabled: bool,
     received: u64,
     invalid: u64,
     pub skipped: u64,
@@ -59,7 +57,7 @@ impl History {
         Snapshot {
             session: self.session, cursor: self.sequence, receiver: self.receiver.clone(),
             sender_filter: self.sender_filter.clone(), motors_enabled: self.motors_enabled,
-            active: self.active, enabled: self.enabled, received: self.received, invalid: self.invalid,
+            active: self.active, received: self.received, invalid: self.invalid,
             skipped: if after == 0 { 0 } else { self.entries.front().map(|e| e.sequence.saturating_sub(after.saturating_add(1))).unwrap_or(0) },
             entries: self.entries.iter().filter(|e| e.sequence > after).cloned().collect(),
         }
@@ -79,19 +77,9 @@ pub fn start(receiver: SocketAddr, sender_filter: &str, motors_enabled: bool) {
     h.entries.clear();
 }
 pub fn stop() { HISTORY.lock().unwrap().active = false; }
-pub fn set_enabled(enabled: bool) {
-    let mut h = HISTORY.lock().unwrap();
-    h.enabled = enabled;
-    if !enabled { h.entries.clear(); }
-}
 pub fn snapshot(after: u64) -> Snapshot { HISTORY.lock().unwrap().snapshot(after) }
 
 pub fn record(message: &OscMessage, sender: SocketAddr, accepted: bool) {
-    {
-        let mut h = HISTORY.lock().unwrap();
-        h.received += 1;
-        if !h.enabled { return; }
-    }
     let entry = Entry {
         sequence: 0, time: chrono::Local::now().format("%H:%M:%S%.3f").to_string(),
         sender: sender.to_string(), address: clipped(&message.addr, 256),
@@ -100,12 +88,12 @@ pub fn record(message: &OscMessage, sender: SocketAddr, accepted: bool) {
         status: if accepted { "Received" } else { "Sender blocked" },
     };
     let mut h = HISTORY.lock().unwrap();
-    if h.enabled { h.push(entry); }
+    h.received += 1;
+    h.push(entry);
 }
 pub fn invalid_packet() {
     let mut h = HISTORY.lock().unwrap();
     h.invalid += 1;
-    if !h.enabled { return; }
     h.push(Entry {
         sequence: 0, time: chrono::Local::now().format("%H:%M:%S%.3f").to_string(),
         sender: String::new(), address: "Malformed or oversized OSC packet".into(),

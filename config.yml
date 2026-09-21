@@ -31,7 +31,7 @@ setup:
   network:
     lan: true
     bind_ip: ''
-    sender_ip: 192.168.1.102
+    sender_ip: ''
     receive_only: false
   port_rx: OSCQuery
   default_min_speed: 5

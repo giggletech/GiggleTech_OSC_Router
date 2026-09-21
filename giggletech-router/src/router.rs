@@ -193,17 +193,10 @@ async fn run_configured_session(
 
   let mut should_restart = false;
 
-  let mut rx_count = 0u64;
   let mut last_log = std::time::Instant::now() - std::time::Duration::from_secs(2);
   let mut session_error = None;
-  let mut latest_rx: Option<String> = None;
-  let mut diagnostic_tick = Box::pin(task::sleep(std::time::Duration::from_millis(500)));
   loop {
     select! {
-      _ = diagnostic_tick.as_mut().fuse() => {
-        if let Some(line) = latest_rx.take() { log_ui::status(&line); }
-        diagnostic_tick = Box::pin(task::sleep(std::time::Duration::from_millis(500)));
-      }
       _ = restart_rx.recv().fuse() => {
         should_restart = !SHUTDOWN.load(Ordering::SeqCst);
         break;
@@ -218,12 +211,8 @@ async fn run_configured_session(
               match packet {
                 OscPacket::Bundle(bundle) => pending.extend(bundle.content.into_iter().rev()),
                 OscPacket::Message(message) => {
-                  rx_count += 1;
                   let accepted = global_config.network.accepts(peer_addr);
                   crate::osc_debug::record(&message, peer_addr, accepted);
-                  latest_rx = Some(format!("OSC RX #{} from {} {} {:?}{}", rx_count, peer_addr,
-                    message.addr.chars().take(160).collect::<String>(), message.args.iter().take(1).map(|v| format!("{:?}", v).chars().take(120).collect::<String>()).collect::<Vec<_>>(),
-                    if accepted { "" } else { " [sender rejected]" }));
                   if accepted {
                     if let Err(e) = process_osc_packet(OscPacket::Message(message), &global_config, &mut devices, running.clone()).await {
                       session_error = Some(e); break;
@@ -246,7 +235,6 @@ async fn run_configured_session(
     }
   }
 
-  if let Some(line) = latest_rx.take() { log_ui::status(&line); }
   crate::osc_debug::stop();
   session_alive.store(false, Ordering::SeqCst);
   running.store(false, Ordering::SeqCst);
@@ -460,8 +448,7 @@ mod tests {
         giggletech_osc::set_output_enabled(false).await;
         silent(&puck).await;
         // Exercise actual receive-loop filtering, bundles, malformed datagrams, and reload cleanup.
-        for pass in 0..3 {
-            crate::osc_debug::set_enabled(pass != 1);
+        for _ in 0..3 {
             let reservation = UdpSocket::bind("127.0.0.1:0").await.unwrap();
             let destination = reservation.local_addr().unwrap();
             drop(reservation);
@@ -490,16 +477,12 @@ mod tests {
             let (result, ()) = futures::join!(run_configured_session(&restart_rx, cfg, devs), client);
             assert!(result.unwrap());
             let debug = crate::osc_debug::snapshot(0);
-            if pass == 1 {
-                assert!(debug.entries.is_empty(), "disabled debug capture must stay empty while motors work");
-            } else {
-                assert!(debug.entries.iter().any(|e| e.status == "Sender blocked"));
-                assert!(debug.entries.iter().any(|e| e.status == "Decode error"));
-                assert!(debug.entries.iter().any(|e| e.address == "/phone/test"));
-                assert!(serde_json::to_string(&debug).unwrap().contains("hello <phone>"));
-            }
-            crate::osc_debug::set_enabled(false);
-            assert!(crate::osc_debug::snapshot(0).entries.is_empty());
+            assert!(debug.entries.iter().any(|e| e.status == "Sender blocked"));
+            assert!(debug.entries.iter().any(|e| e.status == "Decode error"));
+            assert!(debug.entries.iter().any(|e| e.address == "/phone/test"));
+            assert!(serde_json::to_string(&debug).unwrap().contains("hello <phone>"));
+            let (console, _) = log_ui::lines_since(0);
+            assert!(!console.iter().any(|line| line.contains("OSC RX #") || line.contains("/phone/test")), "OSC traffic belongs only in the dropdown");
             let _rebound = UdpSocket::bind(destination).await.unwrap();
             silent(&puck).await;
         }

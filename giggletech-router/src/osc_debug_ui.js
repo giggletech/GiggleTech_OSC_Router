@@ -1,5 +1,4 @@
 // Live debug view, independent of configuration saving and motor control.
-let oscDebugEnabled = false;
 let oscDebugCursor = 0;
 let oscDebugSession = null;
 let oscDebugEntries = [];
@@ -9,29 +8,13 @@ let oscDebugTimer = null;
 let oscDebugPendingAt = 0;
 
 function pollOscDebug() {
-  if (!oscDebugEnabled || document.hidden) return;
+  if (document.hidden || !document.getElementById('quest-settings').open) return;
   if (oscDebugPendingAt && Date.now() - oscDebugPendingAt < 2000) return;
   oscDebugPendingAt = Date.now();
   window.ipc.postMessage('osc-debug:' + oscDebugCursor);
 }
-function toggleOscDebug(enabled) {
-  oscDebugEnabled = enabled;
-  document.getElementById('osc-debug-panel').hidden = !enabled;
-  clearInterval(oscDebugTimer);
-  oscDebugPendingAt = 0;
-  oscDebugEntries = [];
-  oscDebugCursor = 0;
-  oscDebugSkipped = 0;
-  window.ipc.postMessage('osc-debug-enabled:' + (enabled ? '1' : '0'));
-  if (enabled) {
-    renderOscDebug();
-    pollOscDebug();
-    oscDebugTimer = setInterval(pollOscDebug, 250);
-  }
-}
 window.oscDebugReceive = function(snapshot) {
   oscDebugPendingAt = 0;
-  if (!oscDebugEnabled) return;
   if (oscDebugSession !== snapshot.session) {
     oscDebugSession = snapshot.session;
     oscDebugEntries = [];
@@ -104,8 +87,14 @@ async function copyOscDebug(button) {
   button.textContent = copied ? 'Copied' : 'Select text to copy';
   setTimeout(() => { button.textContent = 'Copy'; }, 2000);
 }
-window.addEventListener('pagehide', () => {
+// Capture continues in Rust while the dropdown or window is closed.
+// Only rendering/polling pauses when the stream is not visible.
+document.getElementById('quest-settings').addEventListener('toggle', pollOscDebug);
+document.addEventListener('visibilitychange', pollOscDebug);
+window.addEventListener('pagehide', () => clearInterval(oscDebugTimer));
+window.addEventListener('pageshow', () => {
   clearInterval(oscDebugTimer);
-  window.ipc.postMessage('osc-debug-enabled:0');
+  oscDebugTimer = setInterval(pollOscDebug, 250);
+  pollOscDebug();
 });
-window.ipc.postMessage('osc-debug-enabled:0');
+renderOscDebug();
